@@ -15,7 +15,7 @@ module Onebot
       end
 
       def respond_to_missing?(method_name, include_private = false)
-        (!@api.nil? && @api.respond_to?(name)) || super
+        (!@api.nil? && @api.respond_to?(method_name)) || super
       end
 
       # 发送消息
@@ -40,7 +40,7 @@ module Onebot
         #
         # 函数回调
         #
-        @api.queueList[msg.echo] << msg if msg.include?(:echo) # 往API模块回调返回消息
+        @api&.queueList&.[](msg.echo)&.<< msg if msg.include?(:echo) # 往API模块回调返回消息
         case msg.post_type
         #
         # 请求事件

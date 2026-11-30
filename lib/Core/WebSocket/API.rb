@@ -2,12 +2,14 @@ module Onebot
   # WebSocket连接处理部分
   module WebSocket
     class API
-      attr_accessor :queueList
+      attr_accessor :queueList, :ws
 
       def initialize(ws, eventLogger)
         @ws = ws
         @eventLogger = eventLogger
         @queueList = {}
+        @queue_mutex = ::Mutex.new
+        @seq = 0
       end
 
       def get_msg(message_id, _url = @apiUrl)
@@ -125,12 +127,19 @@ module Onebot
       end
 
       def sendReq(action, params)
-        echo = Time.now.to_i.to_s
+        raise 'WebSocket is not connected' if @ws.nil?
+
+        queue = ::Queue.new
+        echo = @queue_mutex.synchronize do
+          @seq += 1
+          id = "#{Time.now.to_f}-#{@seq}"
+          @queueList[id] = queue
+          id
+        end
         @ws.send({ action:, params:, echo: }.to_json)
-        @queueList[echo] = Queue.new
-        ret = @queueList[echo].pop
-        @queueList.delete(echo)
-        ret
+        queue.pop
+      ensure
+        @queue_mutex.synchronize { @queueList.delete(echo) } if echo
       end
     end
   end

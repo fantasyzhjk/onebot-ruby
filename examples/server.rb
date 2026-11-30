@@ -2,10 +2,8 @@ require File.expand_path('../app', __FILE__)
 
 port   = ARGV[0] || 7000
 secure = ARGV[1] == 'tls'
-engine = ARGV[2] || 'thin'
+engine = ARGV[2] || 'puma'
 spec   = File.expand_path(__dir__)
-
-Faye::WebSocket.load_adapter(engine)
 
 case engine
 

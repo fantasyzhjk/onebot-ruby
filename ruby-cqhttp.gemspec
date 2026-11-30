@@ -1,6 +1,6 @@
 Gem::Specification.new do |s|
   s.name = 'ruby-cqhttp'
-  s.version = '0.1.3'
+  s.version = '0.2.0'
   s.summary = '一个基于 OneBot 标准的 QQ 机器人框架'
   s.description = '一个基于 OneBot 标准的 QQ 机器人框架'
   s.authors = ['fantasyzhjk']
@@ -16,8 +16,8 @@ Gem::Specification.new do |s|
 
   s.files = %w[LICENSE README.md] + Dir.glob('lib/**/*.rb')
 
+  s.add_runtime_dependency 'async-websocket'
   s.add_runtime_dependency 'event_emitter'
-  s.add_runtime_dependency 'faye-websocket'
   s.add_runtime_dependency 'json'
   s.add_runtime_dependency 'logger'
 

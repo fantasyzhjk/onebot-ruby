@@ -1,5 +1,4 @@
 require 'onebot-ruby'
-require 'faye/websocket'
 require 'rack'
 
 logger = Onebot::Logging::Logger.new("./logs").setLoggerLevel(Logger::INFO)
@@ -7,7 +6,7 @@ static  = Rack::File.new(File.dirname(__FILE__))
 options = { ping: 5 }
 
 App = lambda do |env|
-  if Faye::WebSocket.websocket?(env)
+  if Onebot::WebSocket.websocket?(env)
     bot = Onebot::WebSocket::Server.new(env:, logger:, options:)
 
     bot.on :logged do |_botqq|

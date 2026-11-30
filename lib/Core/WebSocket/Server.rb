@@ -2,33 +2,53 @@ module Onebot
   # WebSocket连接处理部分
   module WebSocket
     class Server < Bot
-      # @return [Faye::WebSocket] ws server
+      # @return [ConnectionAdapter] ws server
       attr_accessor :ws
       attr_accessor :api
 
       require 'rack'
 
+      def self.websocket?(env)
+        ::Async::WebSocket::Adapters::Rack.websocket?(env)
+      end
+
       def initialize(env:, logger: nil, options: { ping: 5 }, &block)
         super
         @eventLogger = Logging::EventLogger.new(logger)
-        @ws = Faye::WebSocket.new(env, %w[irc xmpp], options)
-        @api = API.new(@ws, @eventLogger)
-        @eventLogger.log(['客户端', '连接', @ws.url, @ws.version], ::Logger::INFO, 'Server')
+        @api = API.new(nil, @eventLogger)
+        ping_interval = options[:ping] || options['ping']
 
-        @ws.on :message do |event|
-          Thread.new { dataParse(event.data) }
-        end
+        @rack_response = ::Async::WebSocket::Adapters::Rack.open(env) do |connection|
+          Sync do |task|
+            @ws = ConnectionAdapter.new(connection, url: env['PATH_INFO'], version: env['SERVER_PROTOCOL'])
+            @api.ws = @ws
+            @eventLogger.log(['客户端', '连接', @ws.url, @ws.version], ::Logger::INFO, 'Server')
 
-        @ws.on :close do |event|
-          @eventLogger.log(['客户端', '断开', event.code].to_s, ::Logger::INFO, 'Server')
-          @ws = nil
+            @ws.start_writer(task)
+            @ws.start_ping(task, ping_interval)
+
+            while (message = connection.read)
+              next unless message.respond_to?(:to_str)
+
+              payload = message.to_str
+              Thread.new { dataParse(payload) }
+            end
+          rescue ::EOFError, ::IOError, ::Errno::ECONNRESET, ::Errno::EPIPE => e
+            @eventLogger.log("连接异常关闭: #{e.message}", ::Logger::WARN, 'Server')
+          ensure
+            emit :close
+            @eventLogger.log(['客户端', '断开', @ws&.url].to_s, ::Logger::INFO, 'Server')
+            @ws&.close
+            @ws = nil
+            @api.ws = nil
+          end
         end
 
         yield self if block_given?
       end
 
       def rack_response
-        @ws.rack_response
+        @rack_response
       end
     end
   end

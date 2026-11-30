@@ -1,4 +1,7 @@
-require 'faye/websocket'
+require 'async'
+require 'async/http/endpoint'
+require 'async/websocket'
+require 'async/websocket/adapters/rack'
 require 'json'
 require 'event_emitter'
 require 'net/http'
@@ -28,6 +31,11 @@ module Onebot
   end
 
   module WebSocket
+    def self.websocket?(env)
+      ::Async::WebSocket::Adapters::Rack.websocket?(env)
+    end
+
+    autoload :ConnectionAdapter, File.expand_path('Core/WebSocket/ConnectionAdapter', __dir__)
     autoload :Session, File.expand_path('Core/WebSocket/Session', __dir__)
     autoload :API, File.expand_path('Core/WebSocket/API', __dir__)
     autoload :Bot, File.expand_path('Core/WebSocket/Bot', __dir__)

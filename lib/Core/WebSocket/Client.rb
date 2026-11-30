@@ -2,9 +2,9 @@ module Onebot
   # WebSocket连接处理部分
   module WebSocket
     class Client < Bot
-      # @return [URI] WS URL
+      # @return [String] WS URL
       attr_accessor :url
-      # @return [Faye::WebSocket::Client] WS Conn
+      # @return [ConnectionAdapter] WS Conn
       attr_accessor :ws
       attr_accessor :api
 
@@ -13,29 +13,43 @@ module Onebot
         super
         @eventLogger = Logging::EventLogger.new(logger)
         @url = url
+        @api = API.new(nil, @eventLogger)
       end
 
       # 连接 WS
       def connect(protocols = nil, options = {})
         @eventLogger.log '正在连接到 ' << @url
-        EM.run do
-          @ws = Faye::WebSocket::Client.new(@url, protocols, options)
-          @api = API.new(@ws, @eventLogger)
+        http_url = @url.sub(/\Aws:/i, 'http:').sub(/\Awss:/i, 'https:')
+        endpoint = ::Async::HTTP::Endpoint.parse(http_url)
+        headers = options[:headers] || options['headers']
+        ping_interval = options[:ping] || options['ping']
 
-          @ws.on :message do |event|
-            Thread.new { dataParse(event.data) }
-          end
+        connect_options = {}
+        connect_options[:protocols] = Array(protocols) if protocols
+        connect_options[:headers] = headers if headers
 
-          @ws.on :close do |event|
-            emit :close, event
+        Sync do |task|
+          ::Async::WebSocket::Client.connect(endpoint, **connect_options) do |connection|
+            @ws = ConnectionAdapter.new(connection, url: @url)
+            @api.ws = @ws
+            @ws.start_writer(task)
+            @ws.start_ping(task, ping_interval)
+
+            while (message = connection.read)
+              next unless message.respond_to?(:to_str)
+
+              payload = message.to_str
+              Thread.new { dataParse(payload) }
+            end
+          rescue ::StandardError => e
+            emit :error, e
+            @eventLogger.log("连接错误: #{e.message}", ::Logger::ERROR, 'Client')
+          ensure
+            emit :close
             @eventLogger.log '连接断开'
+            @ws&.close
             @ws = nil
-            EM.stop
-          end
-
-          @ws.on :error do |event|
-            emit :error, event
-            @ws = nil
+            @api.ws = nil
           end
         end
       end
