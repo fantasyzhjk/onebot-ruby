@@ -31,13 +31,14 @@ module Onebot
               next unless message.respond_to?(:to_str)
 
               payload = message.to_str
-              Thread.new { data_parse(payload) }
+              handle_raw_message(payload, task)
             end
           rescue ::EOFError, ::IOError, ::Errno::ECONNRESET, ::Errno::EPIPE => e
             @event_logger.log("连接异常关闭: #{e.message}", ::Logger::WARN, 'Server')
           ensure
             emit :close
             @event_logger.log(['客户端', '断开', @ws&.url].to_s, ::Logger::INFO, 'Server')
+            @api&.fail_pending
             @ws&.close
             @ws = nil
             @api.ws = nil

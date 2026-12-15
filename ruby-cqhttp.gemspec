@@ -1,6 +1,6 @@
 Gem::Specification.new do |s|
   s.name = 'ruby-cqhttp'
-  s.version = '0.3.2'
+  s.version = '0.3.3'
   s.summary = '一个基于 OneBot 标准的 QQ 机器人框架'
   s.description = '一个基于 OneBot 标准的 QQ 机器人框架'
   s.authors = ['fantasyzhjk']

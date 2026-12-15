@@ -26,12 +26,33 @@ module Onebot
 
       private
 
-      #
       #  消息解析部分
-      #
+      def handle_raw_message(data, task = nil)
+        msg = Onebot::Payload.wrap(JSON.parse(data, symbolize_names: true))
+        if msg.include?(:echo) && !msg.include?(:post_type)
+          @event_logger&.data_parse(msg)
+          @api&.resolve_echo(msg.echo, msg)
+          return
+        end
+
+        if task
+          task.async do
+            dispatch_msg(msg)
+          rescue ::StandardError => e
+            @event_logger&.log("事件处理异常: #{e.class}: #{e.message}", ::Logger::ERROR, 'Bot')
+          end
+        else
+          dispatch_msg(msg)
+        end
+      end
+
       def data_parse(data)
         msg = Onebot::Payload.wrap(JSON.parse(data, symbolize_names: true))
-        @event_logger.data_parse(msg)
+        dispatch_msg(msg)
+      end
+
+      def dispatch_msg(msg)
+        @event_logger&.data_parse(msg)
         # 连接成功
         if msg.meta_event_type == 'lifecycle' && msg.sub_type == 'connect'
           @self_id = msg.self_id
@@ -40,7 +61,7 @@ module Onebot
         #
         # 函数回调
         #
-        @api&.queue_list&.[](msg.echo)&.<< msg if msg.include?(:echo) # 往API模块回调返回消息
+        @api&.resolve_echo(msg.echo, msg) if msg.include?(:echo) # 往API模块回调返回消息
         case msg.post_type
         #
         # 请求事件

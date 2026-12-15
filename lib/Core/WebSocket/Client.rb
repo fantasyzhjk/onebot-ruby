@@ -39,7 +39,7 @@ module Onebot
               next unless message.respond_to?(:to_str)
 
               payload = message.to_str
-              Thread.new { data_parse(payload) }
+              handle_raw_message(payload, task)
             end
           rescue ::StandardError => e
             emit :error, e
@@ -47,6 +47,7 @@ module Onebot
           ensure
             emit :close
             @event_logger.log '连接断开'
+            @api&.fail_pending
             @ws&.close
             @ws = nil
             @api.ws = nil
