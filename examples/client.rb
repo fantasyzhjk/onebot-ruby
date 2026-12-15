@@ -1,9 +1,9 @@
 require 'onebot-ruby'
 
-logger = Onebot::Logging::Logger.new.setLoggerLevel(Logger::INFO)
-api = Onebot::Http::API.new(host: '127.0.0.1', port: 5700).setLogger(logger)
+logger = Onebot::Logging::Logger.new.set_logger_level(Logger::INFO)
+api = Onebot::Http::API.new(host: '127.0.0.1', port: 5700).set_logger(logger)
 
-api.sendGroupMessage('Hello World', 123456789)
+api.send_group_msg(group_id: 123_456_789, message: 'Hello World')
 
 Onebot::Core.connect url: 'ws://127.0.0.1:6700', logger: logger, options: { headers: { 'Authorization' => 'Bearer xxxxxxxxxxxx' } } do |bot|
   bot.on :logged do |_botqq|
@@ -14,21 +14,21 @@ Onebot::Core.connect url: 'ws://127.0.0.1:6700', logger: logger, options: { head
   # https://github.com/botuniverse/onebot-11/tree/master/event
 
   bot.on :message do |data|
-    bot.sendMessage(data.message, data)
+    bot.send_message(data.message, data)
   end
 
   bot.on :groupMessage do |data|
-    bot.sendGroupMessage(data.message, data.group_id)
+    bot.send_group_msg(group_id: data.group_id, message: data.message)
   end
 
   bot.on :privateMessage do |data|
-    bot.sendPrivateMessage(data.message, data.sender.user_id)
+    bot.send_private_msg(user_id: data.sender.user_id, message: data.message)
   end
 
   bot.on :notice do |notice_type, data|
     if notice_type == 'friend_recall'
       req = bot.get_msg(data.message_id)
-      bot.sendPrivateMessage req.message, req.sender.user_id
+      bot.send_private_msg(user_id: req.sender.user_id, message: req.message)
     end
   end
 

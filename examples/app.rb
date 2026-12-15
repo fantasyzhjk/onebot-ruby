@@ -1,7 +1,7 @@
 require 'onebot-ruby'
 require 'rack'
 
-logger = Onebot::Logging::Logger.new("./logs").setLoggerLevel(Logger::INFO)
+logger = Onebot::Logging::Logger.new('./logs').set_logger_level(Logger::INFO)
 static  = Rack::File.new(File.dirname(__FILE__))
 options = { ping: 5 }
 
@@ -16,8 +16,8 @@ App = lambda do |env|
     bot.on :privateMessage do |data|
       # p data.message
       # p data
-      p Onebot::Utils.cqParse(data.message) # 将 string 类型的消息解析成 array 类型
-      bot.sendPrivateMessage(data.message, data.user_id)
+      p Onebot::Utils.cq_parse(data.message) # 将 string 类型的消息解析成 array 类型
+      bot.send_private_msg(user_id: data.user_id, message: data.message)
     end
 
     bot.rack_response

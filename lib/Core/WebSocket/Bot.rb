@@ -4,7 +4,7 @@ module Onebot
     class Bot
       include EventEmitter
       # @return [Number] self QQ id
-      attr_accessor :selfID
+      attr_accessor :self_id
 
       def initialize(**args); end
 
@@ -19,9 +19,9 @@ module Onebot
       end
 
       # 发送消息
-      def sendMessage(msg, session)
-        return sendGroupMessage msg, session.group_id if session.message_type == 'group'
-        return sendPrivateMessage msg, session.user_id if session.message_type == 'private'
+      def send_message(msg, session)
+        return send_group_msg(group_id: session.group_id, message: msg) if session.message_type == 'group'
+        return send_private_msg(user_id: session.user_id, message: msg) if session.message_type == 'private'
       end
 
       private
@@ -29,18 +29,18 @@ module Onebot
       #
       #  消息解析部分
       #
-      def dataParse(data)
+      def data_parse(data)
         msg = JSON.parse(data, symbolize_names: true)
-        @eventLogger.dataParse(msg)
+        @event_logger.data_parse(msg)
         # 连接成功
         if msg.meta_event_type == 'lifecycle' && msg.sub_type == 'connect'
-          @selfID = msg.self_id
-          emit :logged, @selfID
+          @self_id = msg.self_id
+          emit :logged, @self_id
         end
         #
         # 函数回调
         #
-        @api&.queueList&.[](msg.echo)&.<< msg if msg.include?(:echo) # 往API模块回调返回消息
+        @api&.queue_list&.[](msg.echo)&.<< msg if msg.include?(:echo) # 往API模块回调返回消息
         case msg.post_type
         #
         # 请求事件

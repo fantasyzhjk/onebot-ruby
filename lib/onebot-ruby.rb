@@ -19,7 +19,7 @@ class Hash
   end
 
   def respond_to_missing?(m, include_private = false)
-    super unless m.to_s =~ /=$/
+    m.to_s.end_with?('=') || key?(m) || super
   end
 end
 
@@ -47,6 +47,7 @@ module Onebot
     autoload :API, File.expand_path('Core/Http/API', __dir__)
   end
 
+  autoload :Actions, File.expand_path('Core/Actions', __dir__)
   autoload :Core, File.expand_path('Core/Core', __dir__)
   autoload :Utils, File.expand_path('Core/Utils', __dir__)
 end

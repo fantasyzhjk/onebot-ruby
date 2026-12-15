@@ -11,14 +11,14 @@ module Onebot
       # 设置 WS URL
       def initialize(url: nil, logger: nil, **args)
         super
-        @eventLogger = Logging::EventLogger.new(logger)
+        @event_logger = Logging::EventLogger.new(logger)
         @url = url
-        @api = API.new(nil, @eventLogger)
+        @api = API.new(nil, @event_logger)
       end
 
       # 连接 WS
       def connect(protocols = nil, options = {})
-        @eventLogger.log '正在连接到 ' << @url
+        @event_logger.log '正在连接到 ' << @url
         http_url = @url.sub(/\Aws:/i, 'http:').sub(/\Awss:/i, 'https:')
         endpoint = ::Async::HTTP::Endpoint.parse(http_url)
         headers = options[:headers] || options['headers']
@@ -39,14 +39,14 @@ module Onebot
               next unless message.respond_to?(:to_str)
 
               payload = message.to_str
-              Thread.new { dataParse(payload) }
+              Thread.new { data_parse(payload) }
             end
           rescue ::StandardError => e
             emit :error, e
-            @eventLogger.log("连接错误: #{e.message}", ::Logger::ERROR, 'Client')
+            @event_logger.log("连接错误: #{e.message}", ::Logger::ERROR, 'Client')
           ensure
             emit :close
-            @eventLogger.log '连接断开'
+            @event_logger.log '连接断开'
             @ws&.close
             @ws = nil
             @api.ws = nil

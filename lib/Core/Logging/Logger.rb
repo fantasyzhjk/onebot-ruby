@@ -5,25 +5,25 @@ module Onebot
       #   @return [Logger] 终端Logger
       # @!method fileLogger
       #   @return [Logger] 文件Logger
-      # @!method loggerFile
+      # @!method logger_file
       #   @return [String] Logger文件地址
-      attr_accessor :stdLogger, :fileLogger, :loggerFile
+      attr_accessor :stdLogger, :fileLogger, :logger_file
 
       # 初始化日志
       #
-      # @param loggerFile [String]
-      def initialize(loggerFile = nil)
-        @loggerFile = loggerFile
-        @stdLogger = setLogger(::Logger.new($stdout))
-        @fileLogger = setLogger(::Logger.new(@loggerFile, 'daily')) if @loggerFile
+      # @param logger_file [String]
+      def initialize(logger_file = nil)
+        @logger_file = logger_file
+        @std_logger = set_logger(::Logger.new($stdout))
+        @file_logger = set_logger(::Logger.new(@logger_file, 'daily')) if @logger_file
       end
 
       # 设置日志等级
       #
       # @param loggerLevel [String]
-      def setLoggerLevel(loggerLevel)
-        @stdLogger.level = loggerLevel
-        @fileLogger.level = loggerLevel if @loggerFile
+      def set_logger_level(logger_level)
+        @std_logger.level = logger_level
+        @file_logger.level = logger_level if @logger_file
         self
       end
 
@@ -33,14 +33,14 @@ module Onebot
       # @param severity [Logger::INFO, Logger::DEBUG, Logger::WARN, Logger::ERROR]
       # @param app [String]
       def log(str, severity = ::Logger::INFO, app = 'Onebot')
-        @stdLogger.log(severity, str, app)
-        @fileLogger.log(severity, str, app) if @loggerFile
+        @std_logger.log(severity, str, app)
+        @file_logger.log(severity, str, app) if @logger_file
       end
 
       private
 
       # 设置logger
-      def setLogger(logger)
+      def set_logger(logger)
         logger.level = 'INFO'
         logger.formatter = proc do |severity, datetime, progname, msg|
           if progname.nil?

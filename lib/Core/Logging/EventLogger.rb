@@ -14,34 +14,34 @@ module Onebot
       #
       #  消息解析部分
       #
-      def dataParse(msg)
+      def data_parse(msg)
         return if @logger.nil?
 
         # 连接成功
-        @selfID = msg.self_id if msg.meta_event_type == 'lifecycle' && msg.sub_type == 'connect'
+        @self_id = msg.self_id if msg.meta_event_type == 'lifecycle' && msg.sub_type == 'connect'
         @logger.log(msg.to_json, ::Logger::DEBUG) if msg.meta_event_type != 'heartbeat' # 过滤心跳
         case msg.post_type
         #
         # 请求事件
         #
         when 'request'
-          onReq(msg)
+          on_req(msg)
         #
         # 提醒事件
         #
         when 'notice'
-          onNotice(msg)
+          on_notice(msg)
         #
         # 消息事件
         #
         when 'message'
-          onMsg(msg)
+          on_msg(msg)
         end
       end
 
       private
 
-      def onMsg(msg)
+      def on_msg(msg)
         if msg.message_type == 'group' # 判断是否为群聊
           @logger.log "收到群 #{msg.group_id} 内 #{msg.sender.nickname}(#{msg.user_id}) 的消息: #{msg.raw_message} (#{msg.message_id})"
         else
@@ -49,7 +49,7 @@ module Onebot
         end
       end
 
-      def onReq(msg)
+      def on_req(msg)
         case msg.request_type
         when 'group'
           if msg.sub_type == 'add'
@@ -63,7 +63,7 @@ module Onebot
         end
       end
 
-      def onNotice(msg)
+      def on_notice(msg)
         case msg.notice_type
         when 'group_admin' # 群管理员变动
           @logger.log "群 #{msg.group_id} 内 #{msg.user_id} 成了管理员" if msg.sub_type == 'set' # 设置管理员

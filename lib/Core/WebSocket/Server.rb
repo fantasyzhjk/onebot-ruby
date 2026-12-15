@@ -14,15 +14,15 @@ module Onebot
 
       def initialize(env:, logger: nil, options: { ping: 5 }, &block)
         super
-        @eventLogger = Logging::EventLogger.new(logger)
-        @api = API.new(nil, @eventLogger)
+        @event_logger = Logging::EventLogger.new(logger)
+        @api = API.new(nil, @event_logger)
         ping_interval = options[:ping] || options['ping']
 
         @rack_response = ::Async::WebSocket::Adapters::Rack.open(env) do |connection|
           Sync do |task|
             @ws = ConnectionAdapter.new(connection, url: env['PATH_INFO'], version: env['SERVER_PROTOCOL'])
             @api.ws = @ws
-            @eventLogger.log(['客户端', '连接', @ws.url, @ws.version], ::Logger::INFO, 'Server')
+            @event_logger.log(['客户端', '连接', @ws.url, @ws.version], ::Logger::INFO, 'Server')
 
             @ws.start_writer(task)
             @ws.start_ping(task, ping_interval)
@@ -31,13 +31,13 @@ module Onebot
               next unless message.respond_to?(:to_str)
 
               payload = message.to_str
-              Thread.new { dataParse(payload) }
+              Thread.new { data_parse(payload) }
             end
           rescue ::EOFError, ::IOError, ::Errno::ECONNRESET, ::Errno::EPIPE => e
-            @eventLogger.log("连接异常关闭: #{e.message}", ::Logger::WARN, 'Server')
+            @event_logger.log("连接异常关闭: #{e.message}", ::Logger::WARN, 'Server')
           ensure
             emit :close
-            @eventLogger.log(['客户端', '断开', @ws&.url].to_s, ::Logger::INFO, 'Server')
+            @event_logger.log(['客户端', '断开', @ws&.url].to_s, ::Logger::INFO, 'Server')
             @ws&.close
             @ws = nil
             @api.ws = nil
