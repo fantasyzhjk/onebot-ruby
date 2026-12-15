@@ -30,7 +30,7 @@ module Onebot
       def send_req(action, params)
         req_url = @url.dup
         req_url.path = "/#{action}"
-        JSON.parse(Utils.http_post(req_url, params.to_json), symbolize_names: true)
+        Onebot::Payload.wrap(JSON.parse(Utils.http_post(req_url, params.to_json), symbolize_names: true))
       end
     end
   end

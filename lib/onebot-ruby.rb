@@ -7,22 +7,6 @@ require 'event_emitter'
 require 'net/http'
 require 'logger'
 
-class Hash
-  def method_missing(m, *a)
-    if m.to_s =~ /=$/
-      self[Regexp.last_match.pre_match] = a[0]
-    elsif a.empty?
-      self[m]
-    else
-      super
-    end
-  end
-
-  def respond_to_missing?(m, include_private = false)
-    m.to_s.end_with?('=') || key?(m) || super
-  end
-end
-
 # 一个基于 OneBot 标准的 QQ 机器人框架
 module Onebot
   module Logging
@@ -49,5 +33,6 @@ module Onebot
 
   autoload :Actions, File.expand_path('Core/Actions', __dir__)
   autoload :Core, File.expand_path('Core/Core', __dir__)
+  autoload :Payload, File.expand_path('Core/Payload', __dir__)
   autoload :Utils, File.expand_path('Core/Utils', __dir__)
 end

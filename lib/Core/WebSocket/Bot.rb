@@ -30,7 +30,7 @@ module Onebot
       #  消息解析部分
       #
       def data_parse(data)
-        msg = JSON.parse(data, symbolize_names: true)
+        msg = Onebot::Payload.wrap(JSON.parse(data, symbolize_names: true))
         @event_logger.data_parse(msg)
         # 连接成功
         if msg.meta_event_type == 'lifecycle' && msg.sub_type == 'connect'
